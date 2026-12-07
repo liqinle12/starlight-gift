@@ -185,7 +185,8 @@ body.clean-mode .local-tip,
 body.clean-mode #shareModal,
 body.clean-mode #letterModal,
 body.clean-mode #customizeModal{opacity:0!important;pointer-events:none!important}
-body.clean-mode #cleanHint.show{opacity:1}
+body.clean-mode #cleanHint.show{opacity:1;pointer-events:auto;cursor:pointer}
+body.clean-mode #cleanHint:hover{background:rgba(20,38,64,.9)}
 #cleanHint{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:16;padding:10px 18px;
   border-radius:999px;background:rgba(10,20,36,.82);border:1px solid rgba(214,230,255,.18);
   color:rgba(233,242,255,.85);font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .3s;
@@ -5914,16 +5915,30 @@ function bindCleanMode() {
     });
   }
 
-  // 清屏状态下：双击 / 双触 屏幕退出
+  const hint = $('#cleanHint');
+  if (hint) {
+    hint.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCleanMode(false);
+    });
+  }
+
+  // 清屏状态下：双击 / 双触屏幕退出（用 pointerup，触摸和鼠标都可靠）
   let lastTap = 0;
-  window.addEventListener('click', (e) => {
+  window.addEventListener('pointerup', () => {
     if (!state.cleanMode) return;
-    const now = Date.now();
-    if (now - lastTap < 380) {
+    const now = performance.now();
+    if (now - lastTap < 420) {
       lastTap = 0;
       setCleanMode(false);
     } else {
       lastTap = now;
+      const el = $('#cleanHint');
+      if (el) {
+        el.classList.add('show');
+        clearTimeout(cleanHintTimer);
+        cleanHintTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
     }
   }, true);
 }
