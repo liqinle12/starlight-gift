@@ -370,7 +370,7 @@ body.unwrapped .gesture-fab{opacity:1;pointer-events:auto}
   </div>
 </div>
 
-<div id="cleanHint">已清屏 · <b>双击屏幕</b> 或按 <b>H</b> 退出</div>
+<div id="cleanHint">已清屏 · <b>点一下屏幕</b> 退出（拖动仍可旋转）</div>
 <div id="toast"></div>
 <input type="file" id="photoInput" accept="image/*" multiple hidden>
 
@@ -5923,23 +5923,19 @@ function bindCleanMode() {
     });
   }
 
-  // 清屏状态下：双击 / 双触屏幕退出（用 pointerup，触摸和鼠标都可靠）
-  let lastTap = 0;
-  window.addEventListener('pointerup', () => {
+  // 清屏状态下：轻点一下屏幕退出；拖动（旋转视角）不会退出
+  let cleanDown = null;
+  window.addEventListener('pointerdown', (e) => {
     if (!state.cleanMode) return;
-    const now = performance.now();
-    if (now - lastTap < 420) {
-      lastTap = 0;
-      setCleanMode(false);
-    } else {
-      lastTap = now;
-      const el = $('#cleanHint');
-      if (el) {
-        el.classList.add('show');
-        clearTimeout(cleanHintTimer);
-        cleanHintTimer = setTimeout(() => el.classList.remove('show'), 2600);
-      }
-    }
+    cleanDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }, true);
+  window.addEventListener('pointerup', (e) => {
+    if (!state.cleanMode) return;
+    const start = cleanDown;
+    cleanDown = null;
+    if (!start) return;
+    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+    if (moved < 12 && performance.now() - start.t < 700) setCleanMode(false);
   }, true);
 }
 
